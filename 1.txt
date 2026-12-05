@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRM Amway · Mariano Domínguez</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{margin:0;background:#f4f7f7;color:#17323a}
+header{background:#0f5b6b;color:#fff;padding:16px;position:sticky;top:0;z-index:10}
+header h1{font-size:20px;margin:0 0 4px}
+header p{margin:0;opacity:.9;font-size:13px}
+.topbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+.btn-light{background:#e6f2f4;color:#0f5b6b}
+.btn-main{background:#0f7a8a;color:#fff}
+.btn-green{background:#25d366;color:#fff}
+.btn-red{background:#ffe8e8;color:#a33}
+.btn-orange{background:#fd7e14;color:#fff}
+.wrap{padding:14px;max-width:900px;margin:auto}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.stat b{font-size:26px;display:block}
+.stat span{font-size:13px;color:#5b737a}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cfe0e4;border-radius:10px;margin:6px 0 10px;background:#fff}
+input[type=checkbox]{width:auto;margin-right:8px}
+label{font-size:13px;font-weight:700;color:#35565f}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{flex:1}
+.active-tab{background:#0f7a8a!important;color:#fff!important}
+.client{border:1px solid #e3eeee;border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
+.client h3{margin:0 0 6px;color:#c0392b}
+.tag{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:800;margin-right:4px}
+.tag-ok{background:#e6f7ec;color:#1d7a3a}
+.tag-debt{background:#ffe8e8;color:#a33}
+.tag-warn{background:#fff3cd;color:#8a6d00}
+.tag-overdue{background:#c0392b;color:#fff}
+.cat-nutricion{background:#d4edda;color:#155724;border:1px solid #28a745}
+.cat-belleza{background:#f8d7da;color:#721c24;border:1px solid #e83e8c}
+.cat-cuidado{background:#cce5ff;color:#004085;border:1px solid #007bff}
+.cat-hogar{background:#ffe5b4;color:#7a4a00;border:1px solid #fd7e14}
+.border-nutricion{border-left:6px solid #28a745!important}
+.border-belleza{border-left:6px solid #e83e8c!important}
+.border-cuidado{border-left:6px solid #007bff!important}
+.border-hogar{border-left:6px solid #fd7e14!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row button{flex:1}
+.hidden{display:none}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:20}
+.modal.open{display:flex}
+.sheet{background:#fff;width:100%;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#0f7a8a;color:#fff;padding:8px;text-align:left}
+td{padding:8px;border-bottom:1px solid #eee}
+.small{font-size:12px;color:#5b737a}
+.stock-low{border:2px solid #e74c3c!important;background:#fff5f5}
+.overdue{border:2px solid #c0392b!important;background:#fff0f0}
+.cart-item{display:flex;justify-content:space-between;align-items:center;background:#f0f7f8;border-radius:10px;padding:10px;margin-bottom:8px}
+optgroup{font-weight:800}
+.checkbox-row{display:flex;align-items:flex-start;gap:8px;background:#fff3cd;border:1px solid #ffc107;border-radius:10px;padding:12px;margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>CRM Amway · Mariano Domínguez</h1>
+  <p>Clientes, Ventas, Reposiciones y Stock · Lista 2026</p>
+  <div class="topbtns">
+    <button class="btn-light" onclick="exportCSV()">? CSV</button>
+    <button class="btn-light" onclick="renderAll()">? Actualizar</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stats">
+    <div class="card stat"><span>CLIENTES</span><b id="stClients">0</b><span>En padrón</span></div>
+    <div class="card stat"><span>ME DEBEN</span><b id="stDebt">$0</b><span>Saldo pendiente</span></div>
+    <div class="card stat"><span>REPONER HOY</span><b id="stReponer">0</b><span>Clientes para avisar</span></div>
+    <div class="card stat"><span>VENTAS</span><b id="stSales">0</b><span>Registradas</span></div>
+    <div class="card stat" style="border:2px solid #c0392b"><span>? DEUDA VENCIDA +30 DÍAS</span><b id="stOverdue" style="color:#c0392b">0</b><span>Para enviar recordatorio</span></div>
+    <div class="card stat" style="border:2px solid #e74c3c"><span>?? STOCK BAJO (1 o menos)</span><b id="stStockLow" style="color:#c0392b">0</b><span>Productos para reponer stock</span></div>
+  </div>
+
+  <div class="tabs">
+    <button id="tabClients" class="active-tab" onclick="showTab('clients')">Clientes</button>
+    <button id="tabSale" onclick="showTab('sale')">+ Venta</button>
+    <button id="tabProducts" onclick="showTab('products')">Productos</button>
+    <button id="tabStock" onclick="showTab('stock')">Stock</button>
+  </div>
+
+  <div id="view-clients">
+    <div class="card">
+      <h2>Padrón de Clientes</h2>
+      <div class="row">
+        <button class="btn-main" onclick="openClientForm()">+ Nuevo Cliente</button>
+        <button class="btn-main" onclick="showTab('sale')">+ Nueva Venta</button>
+      </div>
+      <div class="row">
+        <button class="btn-green" onclick="pickContact()">?? Elegir de Contactos del Teléfono</button>
+      </div>
+      <label>Buscar por Nombre o Teléfono</label>
+      <input id="search" placeholder="Nombre, apellido o teléfono..." oninput="renderClients()">
+      <label>Estado</label>
+      <select id="filterState" onchange="renderClients()">
+        <option value="todos">Todos</option>
+        <option value="debe">Me deben</option>
+        <option value="vencida">? Deuda vencida +30 días</option>
+        <option value="reponer">Para reponer</option>
+      </select>
+      <div id="clientList"></div>
+    </div>
+  </div>
+
+  <div id="view-sale" class="hidden">
+    <div class="card">
+      <h2>Registrar Nueva Venta</h2>
+      <label>Cliente *</label>
+      <select id="saleClient"></select>
+      <label>Fecha de Venta *</label>
+      <input type="date" id="saleDate">
+      <h3>Agregar productos a esta venta</h3>
+      <label>Filtrar por rubro</label>
+      <select id="saleCatFilter" onchange="renderAll()">
+        <option value="todos">Todos los rubros</option>
+        <option value="Nutrición">?? Nutrición</option>
+        <option value="Belleza">?? Belleza</option>
+        <option value="Cuidado Personal">?? Cuidado Personal</option>
+        <option value="Hogar">?? Hogar</option>
+      </select>
+      <label>Producto</label>
+      <select id="saleProduct" onchange="onProductChange(true)"></select>
+      <div id="saleStockInfo" class="small" style="margin:4px 0 10px;font-weight:700"></div>
+      <label>Cantidad</label>
+      <input type="number" id="saleQty" value="1" min="1">
+      <label>Precio Unitario</label>
+      <input type="number" id="salePrice">
+      <button class="btn-main" style="width:100%" onclick="addToCart()">+ Agregar producto a la venta</button>
+      <h3 style="margin-top:18px">Productos en esta venta</h3>
+      <div id="cartList"><p class="small">Todavía no agregaste productos.</p></div>
+      <div style="font-size:20px;font-weight:800;margin:12px 0">TOTAL: <span id="cartTotal">$0</span></div>
+      <label>Cuánto Pagó</label>
+      <input type="number" id="salePaid" value="0">
+      <label>Observaciones</label>
+      <textarea id="saleNotes" placeholder="Notas de la venta..."></textarea>
+      <button class="btn-green" style="width:100%" onclick="saveSale()">Guardar Venta Completa</button>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3>Historial de Ventas</h3>
+      <div id="salesTable"></div>
+    </div>
+  </div>
+
+  <div id="view-products" class="hidden">
+    <div class="card">
+      <h2>Productos · Lista Argentina 2026 (124)</h2>
+      <div class="row">
+        <button class="btn-main" onclick="openProductForm()">+ Nuevo Producto</button>
+        <button class="btn-orange" onclick="openPriceUpdateForm()">?? Actualizar Precios %</button>
+      </div>
+      <label>Buscar producto</label>
+      <input id="searchProduct" placeholder="Ej: LOC, SA8, Glister, Nutrilite..." oninput="renderProducts()">
+      <label>Rubro</label>
+      <select id="filterCatProduct" onchange="renderProducts()">
+        <option value="todos">Todos</option>
+        <option value="Nutrición">?? Nutrición</option>
+        <option value="Belleza">?? Belleza</option>
+        <option value="Cuidado Personal">?? Cuidado Personal</option>
+        <option value="Hogar">?? Hogar</option>
+      </select>
+      <div id="productList" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <div id="view-stock" class="hidden">
+    <div class="card">
+      <h2>Control de Stock</h2>
+      <p class="small">Usá +1 / -1 o tocá Cargar. En rojo = queda 1 o menos.</p>
+      <label>Buscar producto</label>
+      <input id="searchStock" placeholder="Ej: LOC, SA8, Glister..." oninput="renderStock()">
+      <label>Rubro</label>
+      <select id="filterCatStock" onchange="renderStock()">
+        <option value="todos">Todos</option>
+        <option value="Nutrición">?? Nutrición</option>
+        <option value="Belleza">?? Belleza</option>
+        <option value="Cuidado Personal">?? Cuidado Personal</option>
+        <option value="Hogar">?? Hogar</option>
+      </select>
+      <div id="stockList" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal" class="modal" onclick="if(event.target==this)closeModal()">
+  <div class="sheet" id="modalContent"></div>
+</div>
+
+<script>
+var cart = [];
+function catClass(cat){
+  if(cat==='Nutrición') return 'cat-nutricion';
+  if(cat==='Belleza') return 'cat-belleza';
+  if(cat==='Cuidado Personal') return 'cat-cuidado';
+  if(cat==='Hogar') return 'cat-hogar';
+  return '';
+}
+function borderClass(cat){
+  if(cat==='Nutrición') return 'border-nutricion';
+  if(cat==='Belleza') return 'border-belleza';
+  if(cat==='Cuidado Personal') return 'border-cuidado';
+  if(cat==='Hogar') return 'border-hogar';
+  return '';
+}
+function catIcon(cat){
+  if(cat==='Nutrición') return '??';
+  if(cat==='Belleza') return '??';
+  if(cat==='Cuidado Personal') return '??';
+  if(cat==='Hogar') return '??';
+  return '';
+}
+
+var DB = JSON.parse(localStorage.getItem('crm_amway_v13') || 'null') || {
+  clients: [],
+  products: [
+    {id:1,name:'Nutrilite Collagen + C 315249',cat:'Nutrición',price:85463,days:30,alert:5,stock:0},
+    {id:2,name:'Programa NutriHábitos 321319',cat:'Nutrición',price:246986,days:30,alert:5,stock:0},
+    {id:3,name:'CLA 500 Nutrilite 100054',cat:'Nutrición',price:69600,days:30,alert:5,stock:0},
+    {id:4,name:'Tri Iron Folic Nutrilite 102046',cat:'Nutrición',price:33606,days:30,alert:5,stock:0},
+    {id:5,name:'Fibra en Polvo Nutrilite 102736',cat:'Nutrición',price:59251,days:30,alert:5,stock:0},
+    {id:6,name:'HSN Nutrilite 106678',cat:'Nutrición',price:30405,days:30,alert:5,stock:0},
+    {id:7,name:'Multicaroteno Nutrilite 109536',cat:'Nutrición',price:45964,days:30,alert:5,stock:0},
+    {id:8,name:'C Plus Nutrilite 109741',cat:'Nutrición',price:28409,days:30,alert:5,stock:0},
+    {id:9,name:'B Plus Nutrilite 110178',cat:'Nutrición',price:27828,days:30,alert:5,stock:0},
+    {id:10,name:'Proteína Vegetal Nutrilite 110415',cat:'Nutrición',price:69269,days:30,alert:5,stock:0},
+    {id:11,name:'Cal Mag D Nutrilite 110609',cat:'Nutrición',price:30514,days:30,alert:5,stock:0},
+    {id:12,name:'Phytopowder Sabor Naranja 118891',cat:'Nutrición',price:71890,days:30,alert:5,stock:0},
+    {id:13,name:'Phytopowder Sabor Cereza 118893',cat:'Nutrición',price:71890,days:30,alert:5,stock:0},
+    {id:14,name:'Probiotic Nutrilite 120571',cat:'Nutrición',price:87952,days:30,alert:5,stock:0},
+    {id:15,name:'Double X Nutrilite Nueva Generación 120843',cat:'Nutrición',price:133862,days:30,alert:5,stock:0},
+    {id:16,name:'Lecitina E Nutrilite 122174',cat:'Nutrición',price:34502,days:30,alert:5,stock:0},
+    {id:17,name:'Kids Daily Nutrilite 123043',cat:'Nutrición',price:33008,days:30,alert:5,stock:0},
+    {id:18,name:'Multi-Carotene Spectrum 124321',cat:'Nutrición',price:52759,days:30,alert:5,stock:0},
+    {id:19,name:'Daily Plus Nutrilite 45 Cap. 126009',cat:'Nutrición',price:33008,days:30,alert:5,stock:0},
+    {id:20,name:'Daily Plus Nutrilite 90 Cap. 126010',cat:'Nutrición',price:64268,days:30,alert:5,stock:0},
+    {id:21,name:'Triple Omega-3 Nutrilite 126130',cat:'Nutrición',price:73781,days:30,alert:5,stock:0},
+    {id:22,name:'Bodykey Herbal Mix Tea 286169',cat:'Nutrición',price:37862,days:30,alert:5,stock:0},
+    {id:23,name:'Vaso Shaker 306928',cat:'Nutrición',price:9140,days:30,alert:5,stock:0},
+    {id:24,name:'D+1 Prende Tu Día D45 321277',cat:'Nutrición',price:60836,days:30,alert:5,stock:0},
+    {id:25,name:'D+1 Luce Radiante D45 321280',cat:'Nutrición',price:67510,days:30,alert:5,stock:0},
+    {id:26,name:'D+1 Respuesta Óptima D45 321288',cat:'Nutrición',price:61417,days:30,alert:5,stock:0},
+    {id:27,name:'D+1 Muévete Libre D90 321291',cat:'Nutrición',price:133537,days:30,alert:5,stock:0},
+    {id:28,name:'D+1 Vive Libre D90 321296',cat:'Nutrición',price:123519,days:30,alert:5,stock:0},
+    {id:29,name:'D+1 Ilumina y Resplandece D45 323973',cat:'Nutrición',price:109718,days:30,alert:5,stock:0},
+    {id:30,name:'D+1 Equilibra Tu Vida D45 327950',cat:'Nutrición',price:106789,days:30,alert:5,stock:0},
+    {id:31,name:'Base de Larga Duración Acabado Matte Shell 101 127449',cat:'Belleza',price:71968,days:30,alert:5,stock:0},
+    {id:32,name:'Base de Larga Duración Acabado Matte Ivory 103 127451',cat:'Belleza',price:71968,days:30,alert:5,stock:0},
+    {id:33,name:'Base de Larga Duración Acabado Matte Beige 201 127453',cat:'Belleza',price:71968,days:30,alert:5,stock:0},
+    {id:34,name:'Base de Larga Duración Acabado Matte Honey 203 127455',cat:'Belleza',price:71968,days:30,alert:5,stock:0},
+    {id:35,name:'Base de Larga Duración Acabado Matte Biscotti 301 127457',cat:'Belleza',price:71968,days:30,alert:5,stock:0},
+    {id:36,name:'Base de Larga Duración Acabado Matte Chestnut 303 127459',cat:'Belleza',price:71968,days:30,alert:5,stock:0},
+    {id:37,name:'Base de Larga Duración Acabado Matte Nutmeg 402 127463',cat:'Belleza',price:71968,days:30,alert:5,stock:0},
+    {id:38,name:'Polvo Suelto Perfeccionador Highlight 127466',cat:'Belleza',price:71968,days:30,alert:5,stock:0},
+    {id:39,name:'Polvo Suelto Perfeccionador Light to Medium 127467',cat:'Belleza',price:71968,days:30,alert:5,stock:0},
+    {id:40,name:'Polvo Suelto Perfeccionador Medium to Deep 127468',cat:'Belleza',price:71968,days:30,alert:5,stock:0},
+    {id:41,name:'Hydro-Vital Hidratación Ligera y Esencial 305825',cat:'Belleza',price:31164,days:30,alert:5,stock:0},
+    {id:42,name:'Mascarilla Facial Hidratante con Omega NUEVO 128275',cat:'Belleza',price:32000,days:30,alert:5,stock:0},
+    {id:43,name:'Mascarilla Facial Iluminadora de Gel con Vitamina C NUEVO 128276',cat:'Belleza',price:55000,days:30,alert:5,stock:0},
+    {id:44,name:'Suero hidratante de Omega para Rostro NUEVO 128047',cat:'Belleza',price:58115,days:30,alert:5,stock:0},
+    {id:45,name:'Mascarilla para Dormir 125575',cat:'Belleza',price:96118,days:30,alert:5,stock:0},
+    {id:46,name:'Espuma Limpiadora Renovadora 123781',cat:'Belleza',price:78454,days:30,alert:5,stock:0},
+    {id:47,name:'Tónico Suavizante Renovador 123783',cat:'Belleza',price:71528,days:30,alert:5,stock:0},
+    {id:48,name:'Crema de Reactivación Renovadora para Ojos 123784',cat:'Belleza',price:115441,days:30,alert:5,stock:0},
+    {id:49,name:'Crema de Reactivación Renovadora 123785',cat:'Belleza',price:126890,days:30,alert:5,stock:0},
+    {id:50,name:'Sacapuntas 119592',cat:'Belleza',price:11303,days:30,alert:5,stock:0},
+    {id:51,name:'Corrector Líquido Medium 120362',cat:'Belleza',price:88188,days:30,alert:5,stock:0},
+    {id:52,name:'Corrector de Maquillaje en Suero Medio Claro NUEVO 127827',cat:'Belleza',price:50000,days:30,alert:5,stock:0},
+    {id:53,name:'Corrector de Maquillaje en Suero Medio NUEVO 127828',cat:'Belleza',price:50000,days:30,alert:5,stock:0},
+    {id:54,name:'Corrector de Maquillaje en Suero Medio Oscuro NUEVO 127829',cat:'Belleza',price:50000,days:30,alert:5,stock:0},
+    {id:55,name:'Base de Maquillaje en Suero Foundation Shell 126718',cat:'Belleza',price:81194,days:30,alert:5,stock:0},
+    {id:56,name:'Base de Maquillaje en Suero Foundation Beige 126722',cat:'Belleza',price:81194,days:30,alert:5,stock:0},
+    {id:57,name:'Base de Maquillaje en Suero Foundation Biscotti 126726',cat:'Belleza',price:81194,days:30,alert:5,stock:0},
+    {id:58,name:'Base de Maquillaje en Suero Foundation Chestnut 126728',cat:'Belleza',price:81194,days:30,alert:5,stock:0},
+    {id:59,name:'Agua Micelar Desmaquillante y Limpiador 123791',cat:'Belleza',price:62736,days:30,alert:5,stock:0},
+    {id:60,name:'Limpiador Nivelador en Gel 123792',cat:'Belleza',price:55437,days:30,alert:5,stock:0},
+    {id:61,name:'Limpiador Hidratante en Mousse 123793',cat:'Belleza',price:77179,days:30,alert:5,stock:0},
+    {id:62,name:'Tónico Nivelador 123794',cat:'Belleza',price:69904,days:30,alert:5,stock:0},
+    {id:63,name:'Tónico Hidratante y Suavizante 123795',cat:'Belleza',price:69904,days:30,alert:5,stock:0},
+    {id:64,name:'Crema Hidratante para el Contorno de Ojos 123796',cat:'Belleza',price:91579,days:30,alert:5,stock:0},
+    {id:65,name:'Loción Equilibrante en Gel Acabado Mate 123797',cat:'Belleza',price:93283,days:30,alert:5,stock:0},
+    {id:66,name:'Crema Hidratante 123798',cat:'Belleza',price:102695,days:30,alert:5,stock:0},
+    {id:67,name:'Loción Niveladora de Día FPS 30 Acabado Mate 123799',cat:'Belleza',price:93283,days:30,alert:5,stock:0},
+    {id:68,name:'Loción Hidratante de Día FPS 30 123800',cat:'Belleza',price:102695,days:30,alert:5,stock:0},
+    {id:69,name:'Loción de Reactivación Renovadora de Día SPF 30 123857',cat:'Belleza',price:126890,days:30,alert:5,stock:0},
+    {id:70,name:'Mascara para Pestañas Volumen 3 en 1 NUEVO 127845',cat:'Belleza',price:39000,days:30,alert:5,stock:0},
+    {id:71,name:'Lipstick Crema Saturday Peach 124144',cat:'Belleza',price:38773,days:30,alert:5,stock:0},
+    {id:72,name:'Lipstick Crema Mauvelous Morning 124146',cat:'Belleza',price:38773,days:30,alert:5,stock:0},
+    {id:73,name:'Lipstick Matte Lunch Date Pink 124155',cat:'Belleza',price:38773,days:30,alert:5,stock:0},
+    {id:74,name:'Lipstick Matte Photobomb Fuchsia 124156',cat:'Belleza',price:38773,days:30,alert:5,stock:0},
+    {id:75,name:'Lipstick Matte Recharge Rose 124157',cat:'Belleza',price:38773,days:30,alert:5,stock:0},
+    {id:76,name:'Lipstick Matte Road Trip Red 124158',cat:'Belleza',price:38773,days:30,alert:5,stock:0},
+    {id:77,name:'Lipstick Matte Firecracker Red 124159',cat:'Belleza',price:38773,days:30,alert:5,stock:0},
+    {id:78,name:'Lipstick Matte Love Note Nude 124163',cat:'Belleza',price:38773,days:30,alert:5,stock:0},
+    {id:79,name:'Máscara + Sérum de Pestañas a Prueba de Agua 126740',cat:'Belleza',price:55015,days:30,alert:5,stock:0},
+    {id:80,name:'Lápiz Delineador de Ojos a Prueba de Agua 126744',cat:'Belleza',price:45993,days:30,alert:5,stock:0},
+    {id:81,name:'Brow Pencil Lápiz & Gel de Cejas a Prueba de Agua 126747',cat:'Belleza',price:45993,days:30,alert:5,stock:0},
+    {id:82,name:'Suero Diario de Vitamina C + HA3 125517',cat:'Belleza',price:76710,days:30,alert:5,stock:0},
+    {id:83,name:'Multi-Defense UV 50 Protect 124823',cat:'Belleza',price:82610,days:30,alert:5,stock:0},
+    {id:84,name:'G&H Gel de Baño Exfoliante Refrescante 125892',cat:'Cuidado Personal',price:35557,days:30,alert:5,stock:0},
+    {id:85,name:'G&H Loción Corporal Refrescante 125893',cat:'Cuidado Personal',price:41640,days:30,alert:5,stock:0},
+    {id:86,name:'G&H Jabón Líquido para Manos 125894',cat:'Cuidado Personal',price:24775,days:30,alert:5,stock:0},
+    {id:87,name:'G&H Desodorante y Antitranspirante Roll-On 125896',cat:'Cuidado Personal',price:11042,days:30,alert:5,stock:0},
+    {id:88,name:'G&H Crema para Manos Nutritiva 125902',cat:'Cuidado Personal',price:19104,days:30,alert:5,stock:0},
+    {id:89,name:'Satinique Solución Anticaída 329004',cat:'Cuidado Personal',price:106671,days:30,alert:5,stock:0},
+    {id:90,name:'Satinique Shampoo Hidratación y Suavidad 126449',cat:'Cuidado Personal',price:25418,days:30,alert:5,stock:0},
+    {id:91,name:'Satinique Acondicionador Hidratación y Suavidad 126451',cat:'Cuidado Personal',price:25418,days:30,alert:5,stock:0},
+    {id:92,name:'Satinique Shampoo Reparador Intensivo 126452',cat:'Cuidado Personal',price:25418,days:30,alert:5,stock:0},
+    {id:93,name:'Satinique Acondicionador Reparador Intensivo 126454',cat:'Cuidado Personal',price:25418,days:30,alert:5,stock:0},
+    {id:94,name:'Satinique Shampoo Anticaída 126457',cat:'Cuidado Personal',price:25418,days:30,alert:5,stock:0},
+    {id:95,name:'Satinique Acondicionador Anticaída 126459',cat:'Cuidado Personal',price:25418,days:30,alert:5,stock:0},
+    {id:96,name:'Satinique Shampoo Anticaspa 126463',cat:'Cuidado Personal',price:25418,days:30,alert:5,stock:0},
+    {id:97,name:'Satinique Tratamiento Reparador Intensivo 126465',cat:'Cuidado Personal',price:42389,days:30,alert:5,stock:0},
+    {id:98,name:'Satinique Tónico Anticaída para Cuero Cabelludo 126466',cat:'Cuidado Personal',price:55836,days:30,alert:5,stock:0},
+    {id:99,name:'Satinique Suero en Aceite Capilar de Reparación Intensiva 126467',cat:'Cuidado Personal',price:42162,days:30,alert:5,stock:0},
+    {id:100,name:'Satinique Loción Reparadora Intensiva 126468',cat:'Cuidado Personal',price:41250,days:30,alert:5,stock:0},
+    {id:101,name:'G&H Barra de Jabón Nutritiva 125913',cat:'Cuidado Personal',price:20588,days:30,alert:5,stock:0},
+    {id:102,name:'g&h Baby Loción Corporal para Bebé 126309',cat:'Cuidado Personal',price:24733,days:30,alert:5,stock:0},
+    {id:103,name:'G&H Protector Solar 305275',cat:'Cuidado Personal',price:55208,days:30,alert:5,stock:0},
+    {id:104,name:'Ertia Crema para Manos 254101',cat:'Cuidado Personal',price:19930,days:30,alert:5,stock:0},
+    {id:105,name:'Ertia Crema para Pies 254102',cat:'Cuidado Personal',price:27032,days:30,alert:5,stock:0},
+    {id:106,name:'Glister Paquete 12 piezas Pasta de Dientes Multiacción 200 g 342021',cat:'Cuidado Personal',price:151128,days:30,alert:5,stock:0},
+    {id:107,name:'Glister Paquete 6 piezas Pasta de Dientes Multiacción 200 g 342022',cat:'Cuidado Personal',price:82434,days:30,alert:5,stock:0},
+    {id:108,name:'Glister Pasta de Dientes Multiacción con Fluoruro 200 g 124106',cat:'Cuidado Personal',price:13739,days:30,alert:5,stock:0},
+    {id:109,name:'Glister Pasta de Dientes Multiacción con Fluoruro 50 g 124107',cat:'Cuidado Personal',price:5398,days:30,alert:5,stock:0},
+    {id:110,name:'Glister Enjuague Bucal Multiacción 124108',cat:'Cuidado Personal',price:26881,days:30,alert:5,stock:0},
+    {id:111,name:'Glister Cepillo Dental Suave Multiacción 124109',cat:'Cuidado Personal',price:27573,days:30,alert:5,stock:0},
+    {id:112,name:'Glister Refrescante Bucal en Spray 124111',cat:'Cuidado Personal',price:12050,days:30,alert:5,stock:0},
+    {id:113,name:'Glister Dosificador de Bombeo 103972',cat:'Cuidado Personal',price:10988,days:30,alert:5,stock:0},
+    {id:114,name:'SA8 Premium Detergente en Polvo 3 K 109849',cat:'Hogar',price:81994,days:30,alert:5,stock:0},
+    {id:115,name:'SA8 Aerosol para Prelavado Quita Manchas 110403',cat:'Hogar',price:34986,days:30,alert:5,stock:0},
+    {id:116,name:'SA8 Suavizante Concentrado para Ropa 1 L 110480',cat:'Hogar',price:35689,days:30,alert:5,stock:0},
+    {id:117,name:'Botella con Pistola Rociadora 110483',cat:'Hogar',price:13322,days:30,alert:5,stock:0},
+    {id:118,name:'Envase Flexible con Tapa 110487',cat:'Hogar',price:13322,days:30,alert:5,stock:0},
+    {id:119,name:'Dish Drops Lavaplatos Líquido Concentrado 110488',cat:'Hogar',price:37965,days:30,alert:5,stock:0},
+    {id:120,name:'SA8 Detergente Líquido Concentrado para Ropa 112532',cat:'Hogar',price:53159,days:30,alert:5,stock:0},
+    {id:121,name:'SA8 Blanqueador para Múltiples Telas 1 K 124485',cat:'Hogar',price:40223,days:30,alert:5,stock:0},
+    {id:122,name:'Tapa Vertedora y Medidora AD5113',cat:'Hogar',price:11195,days:30,alert:5,stock:0},
+    {id:123,name:'L.O.C. Limpiador Concentrado Multiusos E0001',cat:'Hogar',price:34272,days:30,alert:5,stock:0},
+    {id:124,name:'Pursue Limpiador Desinfectante E3878',cat:'Hogar',price:38104,days:30,alert:5,stock:0}
+  ],
+  sales: []
+};
+
+function save(){ localStorage.setItem('crm_amway_v13', JSON.stringify(DB)); renderAll(); }
+function money(n){ return '$' + Number(n||0).toLocaleString('es-AR'); }
+function today(){ return new Date().toISOString().slice(0,10); }
+function addDays(dateStr, d){ var x=new Date(dateStr+'T12:00:00'); x.setDate(x.getDate()+Number(d)); return x.toISOString().slice(0,10); }
+function daysSince(dateStr){ var a=new Date(dateStr+'T12:00:00'); var b=new Date(today()+'T12:00:00'); return Math.floor((b-a)/86400000); }
+function onlyNumbers(s){ return String(s||'').replace(/[^0-9]/g,''); }
+
+function showTab(t){
+  document.getElementById('view-clients').classList.toggle('hidden', t!=='clients');
+  document.getElementById('view-sale').classList.toggle('hidden', t!=='sale');
+  document.getElementById('view-products').classList.toggle('hidden', t!=='products');
+  document.getElementById('view-stock').classList.toggle('hidden', t!=='stock');
+  document.getElementById('tabClients').classList.toggle('active-tab', t==='clients');
+  document.getElementById('tabSale').classList.toggle('active-tab', t==='sale');
+  document.getElementById('tabProducts').classList.toggle('active-tab', t==='products');
+  document.getElementById('tabStock').classList.toggle('active-tab', t==='stock');
+  renderAll();
+}
+
+function clientDebt(cid){ return DB.sales.filter(function(s){return s.clientId==cid;}).reduce(function(a,s){return a+(s.total-s.paid);},0); }
+function clientLastSale(cid){ var arr=DB.sales.filter(function(s){return s.clientId==cid;}); arr.sort(function(a,b){return b.date.localeCompare(a.date);}); return arr[0]||null; }
+function needsReponer(cid){ var s=clientLastSale(cid); if(!s||!s.items||!s.items.length) return false; var p=DB.products.find(function(x){return x.id==s.items[0].productId;}); if(!p) return false; return today() >= addDays(s.date, p.days-p.alert); }
+function clientOverdueSales(cid){ return DB.sales.filter(function(s){ return s.clientId==cid && (s.total-s.paid)>0 && daysSince(s.date)>=30; }); }
+function hasOverdueDebt(cid){ return clientOverdueSales(cid).length>0; }
+function clientOverdueDebt(cid){ return clientOverdueSales(cid).reduce(function(a,s){return a+(s.total-s.paid);},0); }
+function clientOldestOverdueDays(cid){ var arr=clientOverdueSales(cid); if(!arr.length) return 0; return Math.max.apply(null, arr.map(function(s){return daysSince(s.date);})); }
+
+function renderAll(){
+  document.getElementById('stClients').textContent = DB.clients.length;
+  document.getElementById('stDebt').textContent = money(DB.sales.reduce(function(a,s){return a+(s.total-s.paid);},0));
+  document.getElementById('stReponer').textContent = DB.clients.filter(function(c){return needsReponer(c.id);}).length;
+  document.getElementById('stSales').textContent = DB.sales.length;
+  document.getElementById('stOverdue').textContent = DB.clients.filter(function(c){return hasOverdueDebt(c.id);}).length;
+  document.getElementById('stStockLow').textContent = DB.products.filter(function(p){return Number(p.stock||0)<=1;}).length;
+  var sc=document.getElementById('saleClient'); var pc=sc.value;
+  sc.innerHTML = DB.clients.map(function(c){return '<option value="'+c.id+'">'+c.name+' · '+c.phone+'</option>';}).join('');
+  if(pc) sc.value=pc;
+  var sp=document.getElementById('saleProduct'); var pp=sp.value;
+  var catFilter=document.getElementById('saleCatFilter').value;
+  var cats=['Nutrición','Belleza','Cuidado Personal','Hogar'];
+  var html='';
+  cats.forEach(function(cat){
+    if(catFilter!=='todos' && catFilter!==cat) return;
+    var items=DB.products.filter(function(p){return p.cat===cat;});
+    if(!items.length) return;
+    html+='<optgroup label="'+catIcon(cat)+' '+cat.toUpperCase()+'">';
+    items.forEach(function(p){
+      html+='<option value="'+p.id+'">'+catIcon(cat)+' '+p.name+' - '+money(p.price)+' · Stock: '+Number(p.stock||0)+'</option>';
+    });
+    html+='</optgroup>';
+  });
+  sp.innerHTML=html;
+  if(pp) sp.value=pp;
+  if(!document.getElementById('saleDate').value) document.getElementById('saleDate').value=today();
+  onProductChange(false); renderClients(); renderProducts(); renderSales(); renderStock(); renderCart();
+}
+
+function onProductChange(update){
+  var p=DB.products.find(function(x){return x.id==document.getElementById('saleProduct').value;});
+  if(p && update) document.getElementById('salePrice').value=p.price;
+  if(p && !document.getElementById('salePrice').value) document.getElementById('salePrice').value=p.price;
+  if(p){
+    var s=Number(p.stock||0);
+    var el=document.getElementById('saleStockInfo');
+    el.innerHTML = '<span class="tag '+catClass(p.cat)+'">'+catIcon(p.cat)+' '+p.cat+'</span> Stock disponible: ' + s + (s<=1 ? ' ?? ¡REPONER!' : '');
+    el.style.color = s<=1 ? '#c0392b' : '#17323a';
+  }
+}
+
+function addToCart(){
+  var pid=Number(document.getElementById('saleProduct').value);
+  var p=DB.products.find(function(x){return x.id==pid;});
+  if(!p){alert('Seleccioná un producto');return;}
+  var qty=Number(document.getElementById('saleQty').value||1);
+  var price=Number(document.getElementById('salePrice').value||p.price);
+  var existing=cart.find(function(i){return i.productId==pid;});
+  if(existing){ existing.qty+=qty; existing.price=price; }
+  else { cart.push({productId:pid,name:p.name,cat:p.cat,qty:qty,price:price}); }
+  renderCart();
+}
+function removeFromCart(idx){ cart.splice(idx,1); renderCart(); }
+function renderCart(){
+  var total=0;
+  if(!cart.length){
+    document.getElementById('cartList').innerHTML='<p class="small">Todavía no agregaste productos.</p>';
+  } else {
+    document.getElementById('cartList').innerHTML=cart.map(function(i,idx){
+      var sub=i.qty*i.price; total+=sub;
+      return '<div class="cart-item '+borderClass(i.cat)+'"><div><span class="tag '+catClass(i.cat)+'">'+catIcon(i.cat)+' '+i.cat+'</span><br><b>'+i.name+'</b><div class="small">'+i.qty+' x '+money(i.price)+' = '+money(sub)+'</div></div><button class="btn-red" onclick="removeFromCart('+idx+')">Quitar</button></div>';
+    }).join('');
+  }
+  document.getElementById('cartTotal').textContent=money(total);
+}
+
+function sendReminder(cid){
+  var c=DB.clients.find(function(x){return x.id==cid;});
+  if(!c) return;
+  var wa=onlyNumbers(c.phone);
+  if(!wa){alert('Sin teléfono válido');return;}
+  var overdue=clientOverdueSales(cid);
+  var totalOverdue=clientOverdueDebt(cid);
+  var details=overdue.map(function(s){
+    var prods=s.items?s.items.map(function(i){return i.qty+'x '+i.name;}).join(', '):'';
+    return '• '+s.date+' ('+daysSince(s.date)+' días): '+prods+' - Saldo: '+money(s.total-s.paid);
+  }).join('\n');
+  var msg='Hola '+c.name+', te escribo para recordarte que tenés un saldo pendiente de '+money(totalOverdue)+' de tu compra realizada hace más de un mes.\n\nDetalle:\n'+details+'\n\nCuando puedas, me avisás para coordinar el pago. ¡Muchas gracias!\nMariano Domínguez';
+  window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+function renderClients(){
+  var q=(document.getElementById('search').value||'').toLowerCase();
+  var f=document.getElementById('filterState').value;
+  var list=DB.clients.filter(function(c){
+    if(q && c.name.toLowerCase().indexOf(q)===-1 && c.phone.indexOf(q)===-1) return false;
+    if(f==='debe' && clientDebt(c.id)<=0) return false;
+    if(f==='vencida' && !hasOverdueDebt(c.id)) return false;
+    if(f==='reponer' && !needsReponer(c.id)) return false;
+    return true;
+  });
+  if(!list.length){ document.getElementById('clientList').innerHTML='<p class="small">Sin clientes cargados. Tocá + Nuevo Cliente o ?? Elegir de Contactos.</p>'; return; }
+  document.getElementById('clientList').innerHTML=list.map(function(c){
+    var debt=clientDebt(c.id); var last=clientLastSale(c.id);
+    var wa=onlyNumbers(c.phone);
+    var overdue=hasOverdueDebt(c.id);
+    var lastText='Sin compras';
+    if(last && last.items){ lastText='Últ. compra: '+last.date+' · '+last.items.map(function(i){return i.name;}).join(', '); }
+    var h='<div class="client '+(overdue?'overdue':'')+'"><h3>'+c.name+'</h3>';
+    h+='<div class="small">Tel: '+c.phone+(c.address?' · '+c.address:'')+'</div>';
+    h+='<div style="margin:6px 0"><span class="tag '+(debt>0?'tag-debt':'tag-ok')+'">'+(debt>0?'DEBE '+money(debt):'AL DÍA')+'</span>';
+    if(overdue) h+='<span class="tag tag-overdue">? VENCIDA +'+clientOldestOverdueDays(c.id)+' DÍAS · '+money(clientOverdueDebt(c.id))+'</span>';
+    if(needsReponer(c.id)) h+='<span class="tag tag-warn">REPONER</span>';
+    h+='</div><div class="small">'+lastText+'</div>';
+    if(overdue) h+='<div class="small" style="color:#c0392b;font-weight:700;margin-top:6px">?? Recordatorio: deuda sin saldar hace más de 30 días</div>';
+    h+='<div class="row"><button class="btn-light" onclick="openFicha('+c.id+')">Ficha</button>';
+    h+='<button class="btn-light" onclick="openEditClientForm('+c.id+')">?? Editar</button>';
+    h+='<button class="btn-main" onclick="newSaleFor('+c.id+')">+ Nueva Venta</button>';
+    h+='<button class="btn-green" onclick="openWhatsApp(\''+wa+'\')">WhatsApp</button></div>';
+    if(overdue) h+='<div class="row"><button class="btn-orange" onclick="sendReminder('+c.id+')">? Enviar Recordatorio de Pago</button></div>';
+    h+='</div>';
+    return h;
+  }).join('');
+}
+
+function openWhatsApp(num){ if(!num){alert('Sin teléfono válido');return;} window.open('https://wa.me/'+num,'_blank'); }
+
+async function pickContact(){
+  if(!('contacts' in navigator && 'ContactsManager' in window)){
+    alert('Tu celular/navegador no permite elegir contactos desde la web.\n\nCargalo manual con + Nuevo Cliente.\n\nTip: en Android abrí esta página con Chrome y probá de nuevo.');
+    return;
+  }
+  try{
+    var props=['name','tel'];
+    var opts={multiple:true};
+    var contacts=await navigator.contacts.select(props,opts);
+    if(!contacts || !contacts.length) return;
+    var added=0, skipped=0;
+    contacts.forEach(function(ct){
+      var name=(ct.name && ct.name[0]) ? ct.name[0].trim() : '';
+      var phone=(ct.tel && ct.tel[0]) ? ct.tel[0].trim() : '';
+      if(!name || !phone){ skipped++; return; }
+      var clean=onlyNumbers(phone);
+      var exists=DB.clients.find(function(c){ return onlyNumbers(c.phone)===clean; });
+      if(exists){ skipped++; return; }
+      DB.clients.push({id:Date.now()+Math.random(),name:name,phone:phone,address:'',notes:'Importado desde contactos'});
+      added++;
+    });
+    save();
+    alert('Contactos importados: '+added+'\nOmitidos (sin datos o repetidos): '+skipped);
+  }catch(e){
+    alert('No se pudo abrir la agenda. Permití el acceso a contactos e intentá de nuevo.');
+  }
+}
+
+function pasteFromWhatsApp(){
+  var txt=document.getElementById('ncPaste').value.trim();
+  if(!txt){alert('Pegá el nombre y teléfono copiado de WhatsApp');return;}
+  var phoneMatch=txt.match(/(\+?\d[\d\s\-]{7,}\d)/);
+  var phone=phoneMatch?phoneMatch[1].trim():'';
+  var name=txt.replace(phone,'').replace(/[:\-]/g,' ').trim();
+  name=name.split('\n')[0].trim();
+  if(name) document.getElementById('ncName').value=name;
+  if(phone) document.getElementById('ncPhone').value=phone;
+}
+
+function renderProducts(){
+  var q=(document.getElementById('searchProduct').value||'').toLowerCase();
+  var fc=document.getElementById('filterCatProduct').value;
+  var list=DB.products.filter(function(p){
+    if(q && p.name.toLowerCase().indexOf(q)===-1) return false;
+    if(fc!=='todos' && p.cat!==fc) return false;
+    return true;
+  });
+  document.getElementById('productList').innerHTML=list.map(function(p){
+    var s=Number(p.stock||0);
+    var warn = s<=1 ? ' <span class="tag tag-debt">?? REPONER</span>' : ' <span class="tag tag-ok">STOCK OK</span>';
+    return '<div class="client '+borderClass(p.cat)+' '+(s<=1?'stock-low':'')+'"><span class="tag '+catClass(p.cat)+'">'+catIcon(p.cat)+' '+p.cat+'</span>'+warn+'<br><b>'+p.name+'</b><div class="small">'+money(p.price)+' · Stock: <b>'+s+'</b> · Dura '+p.days+' días</div><div class="row"><button class="btn-main" onclick="showTab(\'stock\')">Ver Stock</button><button class="btn-red" onclick="delProduct('+p.id+')">Borrar</button></div></div>';
+  }).join('');
+}
+
+function openPriceUpdateForm(){
+  openModal('<h2>?? Actualizar Precios por Porcentaje</h2><p class="small">La empresa actualiza cada 2 o 3 meses. Ingresá el porcentaje de aumento (ej: 7 o 5,4). También podés bajar con número negativo.</p><label>Porcentaje % *</label><input type="text" id="puPercent" placeholder="Ej: 7 o 5,4 o 5.4"><label>Aplicar a</label><select id="puCat"><option value="todos">Todos los productos (124)</option><option value="Nutrición">?? Solo Nutrición</option><option value="Belleza">?? Solo Belleza</option><option value="Cuidado Personal">?? Solo Cuidado Personal</option><option value="Hogar">?? Solo Hogar</option></select><label>Redondeo</label><select id="puRound"><option value="1">Sin redondeo especial (al peso)</option><option value="10">Redondear a $10</option><option value="100">Redondear a $100</option></select><div class="checkbox-row"><input type="checkbox" id="puUpdateDebt" checked><div><b>Actualizar también la deuda de clientes</b><div class="small">Los productos vendidos que todavía no están pagados en su totalidad incrementan su valor en el mismo porcentaje. Lo ya pagado no cambia, solo aumenta el saldo a cobrar.</div></div></div><div id="puPreview" class="small" style="margin:10px 0"></div><button class="btn-light" style="width:100%;margin-bottom:8px" onclick="previewPriceUpdate()">Ver Vista Previa</button><button class="btn-orange" style="width:100%" onclick="applyPriceUpdate()">Aplicar Actualización</button>');
+}
+function getPercent(){
+  var v=document.getElementById('puPercent').value.trim().replace(',','.');
+  return parseFloat(v);
+}
+function previewPriceUpdate(){
+  var pct=getPercent();
+  if(isNaN(pct)){alert('Ingresá un porcentaje válido. Ej: 7 o 5,4');return;}
+  var cat=document.getElementById('puCat').value;
+  var round=Number(document.getElementById('puRound').value||1);
+  var updateDebt=document.getElementById('puUpdateDebt').checked;
+  var list=DB.products.filter(function(p){ return cat==='todos' || p.cat===cat; });
+  var html='<b>Vista previa ('+list.length+' productos, '+pct+'%):</b><br>';
+  list.slice(0,5).forEach(function(p){
+    var np=Math.round((p.price*(1+pct/100))/round)*round;
+    html+=p.name+': '+money(p.price)+' ? <b>'+money(np)+'</b><br>';
+  });
+  if(list.length>5) html+='... y '+(list.length-5)+' más<br>';
+  if(updateDebt){
+    var debtSales=DB.sales.filter(function(s){ return (s.total-s.paid)>0; });
+    var affected=0;
+    var oldDebt=0, newDebt=0;
+    debtSales.forEach(function(s){
+      var oldSaldo=s.total-s.paid;
+      var newTotal=0;
+      if(s.items){
+        s.items.forEach(function(i){
+          var applies = cat==='todos' || i.cat===cat;
+          var np = applies ? Math.round((i.price*(1+pct/100))/round)*round : i.price;
+          newTotal += np*i.qty;
+        });
+      } else { newTotal=s.total; }
+      var newSaldo=newTotal-s.paid;
+      if(newSaldo!==oldSaldo) affected++;
+      oldDebt+=oldSaldo; newDebt+=newSaldo;
+    });
+    html+='<br><b>Deuda de clientes:</b><br>Ventas con saldo: '+debtSales.length+' (se actualizan '+affected+')<br>Deuda total: '+money(oldDebt)+' ? <b>'+money(newDebt)+'</b>';
+  }
+  document.getElementById('puPreview').innerHTML=html;
+}
+function applyPriceUpdate(){
+  var pct=getPercent();
+  if(isNaN(pct)){alert('Ingresá un porcentaje válido. Ej: 7 o 5,4');return;}
+  var cat=document.getElementById('puCat').value;
+  var round=Number(document.getElementById('puRound').value||1);
+  var updateDebt=document.getElementById('puUpdateDebt').checked;
+  var list=DB.products.filter(function(p){ return cat==='todos' || p.cat===cat; });
+  var msg='¿Actualizar '+list.length+' productos en '+pct+'%?';
+  if(updateDebt) msg+='\n\nTambién se actualizará la deuda de los clientes con productos no pagados en su totalidad. Lo ya pagado no cambia.';
+  else msg+='\n\nLas ventas ya registradas no cambian.';
+  if(!confirm(msg)) return;
+  list.forEach(function(p){
+    p.price=Math.round((p.price*(1+pct/100))/round)*round;
+  });
+  var updatedSales=0;
+  if(updateDebt){
+    DB.sales.forEach(function(s){
+      if((s.total-s.paid)<=0) return;
+      if(!s.items || !s.items.length) return;
+      var newTotal=0;
+      var changed=false;
+      s.items.forEach(function(i){
+        var applies = cat==='todos' || i.cat===cat;
+        if(applies){
+          i.price=Math.round((i.price*(1+pct/100))/round)*round;
+          changed=true;
+        }
+        newTotal += i.price*i.qty;
+      });
+      if(changed){
+        s.total=newTotal;
+        updatedSales++;
+      }
+    });
+  }
+  closeModal();
+  save();
+  var result='Precios actualizados correctamente en '+pct+'% para '+list.length+' productos.';
+  if(updateDebt) result+='\nDeuda actualizada en '+updatedSales+' ventas con saldo pendiente.';
+  alert(result);
+}
+
+function renderStock(){
+  var q=(document.getElementById('searchStock').value||'').toLowerCase();
+  var fc=document.getElementById('filterCatStock').value;
+  var list=DB.products.filter(function(p){
+    if(q && p.name.toLowerCase().indexOf(q)===-1) return false;
+    if(fc!=='todos' && p.cat!==fc) return false;
+    return true;
+  });
+  document.getElementById('stockList').innerHTML = list.map(function(p){
+    var s = Number(p.stock||0);
+    var color = s <= 1 ? '#c0392b' : '#17323a';
+    var badge = s <= 1 ? '<span class="tag tag-debt">?? REPONER - QUEDA ' + s + '</span>' : '<span class="tag tag-ok">OK</span>';
+    return '<div class="client '+borderClass(p.cat)+' '+(s<=1?'stock-low':'')+'"><span class="tag '+catClass(p.cat)+'">'+catIcon(p.cat)+' '+p.cat+'</span> '+badge+'<br><b>' + p.name + '</b><div style="font-size:24px;font-weight:800;color:' + color + '">Stock: ' + s + '</div><div class="small">' + money(p.price) + '</div><div class="row"><button class="btn-red" onclick="changeStock(' + p.id + ',-1)">- 1</button><button class="btn-main" onclick="changeStock(' + p.id + ',1)">+ 1</button><button class="btn-light" onclick="setStock(' + p.id + ')">Cargar</button></div></div>';
+  }).join('');
+}
+function changeStock(id, delta){
+  var p = DB.products.find(function(x){ return x.id == id; });
+  if(!p) return;
+  p.stock = Math.max(0, Number(p.stock||0) + delta);
+  save();
+  if(p.stock <= 1) alert('?? ATENCIÓN: ' + p.name + ' quedó con stock ' + p.stock + '. ¡Hay que reponer!');
+}
+function setStock(id){
+  var p = DB.products.find(function(x){ return x.id == id; });
+  var v = prompt('¿Cuántas unidades tenés en stock de ' + p.name + '?', p.stock || 0);
+  if(v === null) return;
+  p.stock = Math.max(0, Number(v));
+  save();
+  if(p.stock <= 1) alert('?? ATENCIÓN: ' + p.name + ' quedó con stock ' + p.stock + '. ¡Hay que reponer!');
+}
+
+function renderSales(){
+  var arr=DB.sales.slice().sort(function(a,b){return b.date.localeCompare(a.date);});
+  var rows=arr.map(function(s){
+    var c=DB.clients.find(function(x){return x.id==s.clientId;});
+    var prods = s.items ? s.items.map(function(i){return catIcon(i.cat||'')+' '+i.qty+'x '+i.name;}).join('<br>') : '';
+    var saldo=s.total-s.paid;
+    var vencida = saldo>0 && daysSince(s.date)>=30;
+    var saldoTxt = money(saldo) + (vencida ? '<br><span class="tag tag-overdue">? '+daysSince(s.date)+' días</span>' : '');
+    return '<tr'+(vencida?' style="background:#fff0f0"':'')+'><td>'+s.date+'</td><td>'+(c?c.name:'')+'</td><td>'+prods+'</td><td>'+money(s.total)+'</td><td>'+saldoTxt+'</td><td><button class="btn-red" onclick="delSale('+s.id+')">Borrar</button></td></tr>';
+  }).join('');
+  document.getElementById('salesTable').innerHTML='<table><tr><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Saldo</th><th></th></tr>'+rows+'</table>';
+}
+
+function openClientForm(){ openModal('<h2>+ Nuevo Cliente</h2><div class="row"><button class="btn-green" onclick="pickContact()">?? Elegir de Contactos del Teléfono</button></div><p class="small">O pegá acá lo copiado de WhatsApp (nombre y teléfono) y tocá Autocompletar:</p><textarea id="ncPaste" placeholder="Ej: Juan Pérez +54 9 385 1234567"></textarea><button class="btn-light" style="width:100%;margin-bottom:12px" onclick="pasteFromWhatsApp()">Autocompletar desde lo pegado</button><label>Nombre *</label><input id="ncName"><label>Teléfono / WhatsApp *</label><input id="ncPhone" placeholder="385..."><label>Dirección</label><input id="ncAddress"><label>Notas</label><textarea id="ncNotes"></textarea><button class="btn-main" style="width:100%" onclick="saveClient()">Guardar Cliente</button>'); }
+function saveClient(){ var n=document.getElementById('ncName').value.trim(); var ph=document.getElementById('ncPhone').value.trim(); if(!n||!ph){alert('Completá nombre y teléfono');return;} var clean=onlyNumbers(ph); var exists=DB.clients.find(function(c){return onlyNumbers(c.phone)===clean;}); if(exists){alert('Ese teléfono ya está cargado como '+exists.name);return;} DB.clients.push({id:Date.now(),name:n,phone:ph,address:document.getElementById('ncAddress').value,notes:document.getElementById('ncNotes').value}); closeModal(); save(); }
+
+function openEditClientForm(cid){
+  var c=DB.clients.find(function(x){return x.id==cid;});
+  if(!c) return;
+  openModal('<h2>?? Editar Cliente</h2><label>Nombre *</label><input id="ecName" value="'+c.name+'"><label>Teléfono / WhatsApp *</label><input id="ecPhone" value="'+c.phone+'"><label>Dirección</label><input id="ecAddress" value="'+(c.address||'')+'"><label>Notas</label><textarea id="ecNotes">'+(c.notes||'')+'</textarea><button class="btn-main" style="width:100%" onclick="saveEditClient('+cid+')">Guardar Cambios</button>');
+}
+function saveEditClient(cid){
+  var c=DB.clients.find(function(x){return x.id==cid;});
+  if(!c) return;
+  var n=document.getElementById('ecName').value.trim();
+  var ph=document.getElementById('ecPhone').value.trim();
+  if(!n||!ph){alert('Completá nombre y teléfono');return;}
+  c.name=n;
+  c.phone=ph;
+  c.address=document.getElementById('ecAddress').value;
+  c.notes=document.getElementById('ecNotes').value;
+  closeModal();
+  save();
+  alert('Cliente actualizado correctamente');
+}
+
+function openProductForm(){ openModal('<h2>+ Nuevo Producto</h2><label>Nombre *</label><input id="npName"><label>Rubro</label><select id="npCat"><option>Nutrición</option><option>Belleza</option><option>Cuidado Personal</option><option>Hogar</option></select><label>Precio *</label><input type="number" id="npPrice"><label>Stock inicial</label><input type="number" id="npStock" value="0"><label>Días que dura</label><input type="number" id="npDays" value="30"><label>Días antes para avisar</label><input type="number" id="npAlert" value="5"><button class="btn-main" style="width:100%" onclick="saveProduct()">Guardar Producto</button>'); }
+function saveProduct(){ var n=document.getElementById('npName').value.trim(); var pr=Number(document.getElementById('npPrice').value); if(!n||!pr){alert('Completá nombre y precio');return;} DB.products.push({id:Date.now(),name:n,cat:document.getElementById('npCat').value,price:pr,days:Number(document.getElementById('npDays').value||30),alert:Number(document.getElementById('npAlert').value||5),stock:Number(document.getElementById('npStock').value||0)}); closeModal(); save(); }
+
+function newSaleFor(cid){ showTab('sale'); document.getElementById('saleClient').value=cid; }
+function saveSale(){
+  var cid=Number(document.getElementById('saleClient').value);
+  if(!cid){alert('Primero cargá un cliente');return;}
+  if(!cart.length){alert('Agregá al menos un producto a la venta');return;}
+  for(var k=0;k<cart.length;k++){
+    var prodCheck=DB.products.find(function(x){return x.id==cart[k].productId;});
+    if(prodCheck && Number(prodCheck.stock||0) < cart[k].qty){
+      if(!confirm('?? Stock insuficiente de '+prodCheck.name+'. Solo quedan '+Number(prodCheck.stock||0)+'. ¿Registrar igual?')) return;
+    }
+  }
+  var total=cart.reduce(function(a,i){return a+(i.qty*i.price);},0);
+  DB.sales.push({id:Date.now(),clientId:cid,items:JSON.parse(JSON.stringify(cart)),date:document.getElementById('saleDate').value||today(),total:total,paid:Number(document.getElementById('salePaid').value||0),notes:document.getElementById('saleNotes').value});
+  var lowAlerts=[];
+  cart.forEach(function(i){
+    var prod=DB.products.find(function(x){return x.id==i.productId;});
+    if(prod){
+      prod.stock=Math.max(0, Number(prod.stock||0)-i.qty);
+      if(prod.stock<=1) lowAlerts.push(prod.name+' quedó con stock '+prod.stock);
+    }
+  });
+  cart=[]; document.getElementById('salePaid').value=0; document.getElementById('saleNotes').value='';
+  save(); alert('Venta guardada con '+total.toLocaleString('es-AR'));
+  if(lowAlerts.length) alert('?? ATENCIÓN STOCK BAJO:\n'+lowAlerts.join('\n')+'\n¡Hay que reponer!');
+}
+
+function openFicha(cid){
+  var c=DB.clients.find(function(x){return x.id==cid;}); if(!c) return;
+  var sales=DB.sales.filter(function(s){return s.clientId==cid;}).sort(function(a,b){return b.date.localeCompare(a.date);});
+  var rows=sales.map(function(s){
+    var prods=s.items?s.items.map(function(i){return catIcon(i.cat||'')+' '+i.qty+'x '+i.name;}).join('<br>'):'';
+    var saldo=s.total-s.paid;
+    var vencida=saldo>0 && daysSince(s.date)>=30;
+    return '<tr'+(vencida?' style="background:#fff0f0"':'')+'><td>'+s.date+'</td><td>'+prods+'</td><td>'+money(s.total)+'</td><td>'+money(saldo)+(vencida?' <span class="tag tag-overdue">? '+daysSince(s.date)+' días</span>':'')+'</td></tr>';
+  }).join('');
+  var reminderBtn = hasOverdueDebt(cid) ? '<button class="btn-orange" onclick="sendReminder('+cid+')">? Enviar Recordatorio</button>' : '';
+  openModal('<h2 style="color:#c0392b">'+c.name+'</h2><p><b>Teléfono:</b> '+c.phone+'<br><b>Dirección:</b> '+(c.address||'-')+'<br><b>Saldo:</b> '+money(clientDebt(cid))+(hasOverdueDebt(cid)?'<br><b style="color:#c0392b">Deuda vencida +30 días: '+money(clientOverdueDebt(cid))+'</b>':'')+'<br><b>Notas:</b> '+(c.notes||'-')+'</p><div class="row"><button class="btn-main" onclick="closeModal();newSaleFor('+cid+')">+ Nueva Venta</button><button class="btn-green" onclick="openWhatsApp(\''+onlyNumbers(c.phone)+'\')">WhatsApp</button><button class="btn-light" onclick="closeModal();openEditClientForm('+cid+')">?? Editar</button>'+reminderBtn+'<button class="btn-red" onclick="delClient('+cid+')">Borrar Cliente</button></div><h3>Historial de Ventas ('+sales.length+')</h3><table><tr><th>Fecha</th><th>Productos</th><th>Total</th><th>Saldo</th></tr>'+rows+'</table>');
+}
+
+function delClient(id){ if(confirm('¿Borrar cliente?')){ DB.clients=DB.clients.filter(function(c){return c.id!=id;}); closeModal(); save(); } }
+function delProduct(id){ if(confirm('¿Borrar producto?')){ DB.products=DB.products.filter(function(p){return p.id!=id;}); save(); } }
+function delSale(id){ if(confirm('¿Borrar venta?')){ DB.sales=DB.sales.filter(function(s){return s.id!=id;}); save(); } }
+function openModal(html){ document.getElementById('modalContent').innerHTML=html+'<button class="btn-light" style="width:100%;margin-top:12px" onclick="closeModal()">Cerrar</button>'; document.getElementById('modal').classList.add('open'); }
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+function exportCSV(){
+  var lines=['Fecha,Cliente,Productos,Total,Pago,Saldo,Dias'];
+  DB.sales.forEach(function(s){ var c=DB.clients.find(function(x){return x.id==s.clientId;}); var prods=s.items?s.items.map(function(i){return i.qty+'x '+i.name;}).join(' | '):''; lines.push(s.date+',"'+(c?c.name:'')+'","'+prods+'",'+s.total+','+s.paid+','+(s.total-s.paid)+','+daysSince(s.date)); });
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'})); a.download='ventas_amway.csv'; a.click();
+}
+renderAll();
+</script>
+</body>
+</html>
